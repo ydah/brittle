@@ -39,6 +39,8 @@ module Brittle
         stdout_writer.close
         stderr_writer.close
         ENV["BRITTLE_SANDBOX"] = sandbox
+        ports = @scenario.injections.filter_map(&:port).uniq
+        ENV["BRITTLE_PORT"] = ports.first.to_s if ports.one?
         exec(RbConfig.ruby, "-I", File.expand_path("..", __dir__), @harness)
       end
       stdout_writer.close

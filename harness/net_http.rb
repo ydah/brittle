@@ -4,7 +4,7 @@ require "brittle/marker"
 require "net/http"
 require "socket"
 
-server = TCPServer.new("127.0.0.1", 0)
+server = TCPServer.new("127.0.0.1", Integer(ENV.fetch("BRITTLE_PORT", "0")))
 port = server.local_address.ip_port
 thread = Thread.new do
   socket = server.accept

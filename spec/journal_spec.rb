@@ -29,4 +29,9 @@ RSpec.describe Brittle::Journal do
     data = journal(stdout: "OK:out.txt:5:#{expected}\n", artifacts: {"out.txt" => {size: 5, sha256: "b" * 64}})
     expect(data.dig(:result, :verdict)).to eq("corrupt")
   end
+
+  it "accepts a harness-specific expected error" do
+    data = journal(stdout: "EXPECTED:Net::OpenTimeout:timed out\n", artifacts: {})
+    expect(data.dig(:result, :verdict)).to eq("expected")
+  end
 end

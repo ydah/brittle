@@ -24,6 +24,8 @@ result = begin
   raise "HTTP content mismatch" unless body == "OK"
 
   "OK:http"
+rescue Net::OpenTimeout => error
+  "EXPECTED:#{error.class}:#{error.message}"
 rescue => error
   "ERR:#{error.class}:#{error.message}"
 ensure

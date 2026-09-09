@@ -71,6 +71,7 @@ module Brittle
       return "swallowed" if artifacts.values.any? { |artifact| artifact[:missing] } || stdout.start_with?("SWALLOWED:")
       return "corrupt" if artifacts.values.any? { |artifact| artifact[:mismatched] } || stdout.start_with?("CORRUPT:")
       return "crash" unless status&.success?
+      return "expected" if stdout.start_with?("EXPECTED:")
 
       error = stdout[/^ERR:((?:\w+::)*\w+):/, 1]
       return expected_error?(error) ? "expected" : "crash" if error

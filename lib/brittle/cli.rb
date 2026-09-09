@@ -51,7 +51,7 @@ module Brittle
         journal = Runner.new(harness, scenario(run_options), timeout: options[:timeout], command:).run
         journal.write(journal_path(harness, run_options))
         result = journal.data.fetch(:result)
-        detail = result.fetch(:stdout).lines.grep(/\A(?:OK|ERR|CORRUPT|SWALLOWED):/).last&.strip
+        detail = result.fetch(:stdout).lines.grep(/\A(?:OK|ERR|EXPECTED|CORRUPT|SWALLOWED):/).last&.strip
         output.puts ["at=#{at}", result.fetch(:verdict), detail].compact.join("  ")
       end
       0

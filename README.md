@@ -98,7 +98,9 @@ brittle report results/
 brittle reproduce results/file_write-write-ENOSPC-1-....json
 ```
 
-Verdicts are `expected`, `crash`, `swallowed`, `corrupt`, `leak`, or `hang`.
+Verdicts are `expected`, `crash`, `swallowed`, `corrupt`, `leak`, or `hang`. A harness may print
+`EXPECTED:`, `CORRUPT:`, or `SWALLOWED:` when it has a target-specific oracle that cannot be
+inferred from the injected errno alone.
 
 ## Scenario DSL
 

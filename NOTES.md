@@ -28,3 +28,15 @@ new file, then lets a header-write exception escape without closing the local `l
 
 See [`findings/logger-enospc-fd-leak.md`](findings/logger-enospc-fd-leak.md) for the upstream report
 draft and [`verify/logger_enospc.rb`](verify/logger_enospc.rb) for the real-condition check.
+
+## Catalog sweep
+
+The full `script/sweep_catalog` run completed all 500 deterministic cases (`at=1..20`):
+
+- Logger header writes leaked one fd for both `ENOSPC` and `EDQUOT` at occurrence 1.
+- Logger swallowed the same errors for the log-message write at occurrence 2, leaving the expected
+  message absent; the harness classified this as `corrupt`.
+- `Net::HTTP` translated `connect` `ETIMEDOUT` into `Net::OpenTimeout`, which its harness accepts.
+- Synthetic short `write` corrupted output and signal-less `EINTR` led to `ENOTCONN`; both scenarios
+  are marked unrealistic and were excluded from upstream findings.
+- All remaining scoped cases were classified as expected.

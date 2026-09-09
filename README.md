@@ -1,12 +1,43 @@
-# Brittle
+<h1 align="center">brittle</h1>
 
-Brittle deterministically injects errno responses and synthetic return values into syscalls made
-by Ruby programs. It uses Linux seccomp user notifications through
+<p align="center">
+  <strong>Deterministic syscall fault injection for Ruby programs using Linux seccomp user notifications.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ydah/brittle/actions/workflows/main.yml"><img src="https://github.com/ydah/brittle/actions/workflows/main.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/ruby-%3E%3D%203.2-ruby.svg" alt="Ruby Version">
+  <img src="https://img.shields.io/badge/platform-Linux-blue.svg" alt="Linux">
+  <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License">
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#how-it-works">How It Works</a> ·
+  <a href="#development">Development</a>
+</p>
+
+---
+
+Brittle makes real syscalls fail at deterministic points so Ruby error paths can be exercised
+without replacing application code with mocks. It is built on
 [`seccomp-notify`](https://github.com/ydah/seccomp-notify).
 
 > [!WARNING]
 > Brittle deliberately breaks its target process. Use it only in isolated development and test
 > environments, never in production.
+
+## Features
+
+- Inject an errno or synthetic return value into selected syscalls
+- Arm and disarm around only the operation under test
+- Select exact occurrences, every nth call, or a seeded probability
+- Scope calls by file descriptor path, opened path, or destination port
+- Sweep occurrence ranges to find failure boundaries
+- Record output, artifacts, fd counts, and verdicts in reproducible JSON journals
 
 ## Requirements
 
@@ -20,20 +51,40 @@ syscalls through, which requires Linux 5.5.
 
 ## Installation
 
-Install the gem after its first release:
+Until the first RubyGems release, add Brittle directly from GitHub:
 
-```bash
-gem install brittle
+```ruby
+gem "brittle", github: "ydah/brittle"
 ```
 
-For development, build the included container once and run commands through `bin/dev`:
+Then install it with Bundler:
 
 ```bash
+bundle install
+```
+
+## Quick Start
+
+Clone the repository and build the isolated Linux environment:
+
+```bash
+git clone https://github.com/ydah/brittle.git
+cd brittle
 docker build -f Dockerfile.dev -t brittle-dev .
 bin/dev bundle exec exe/brittle doctor
 ```
 
-## Usage
+Inject `ENOSPC` into the first armed `write` from the included file harness:
+
+```bash
+bin/dev bundle exec exe/brittle run \
+  harness/file_write.rb --inject write --errno ENOSPC --at 1
+```
+
+The target reports `Errno::ENOSPC`, Brittle classifies it as `expected`, and a JSON journal is
+written under `results/`.
+
+## Writing a Harness
 
 Harnesses call `Brittle.arm!` immediately before the operation under test and always call
 `Brittle.disarm!` afterward. Startup, requires, and result output therefore pass through without
@@ -55,20 +106,25 @@ end
 puts result
 ```
 
-Inject `ENOSPC` into the first armed `write`:
+Result lines use `OK:` or `ERR:`. A harness with a target-specific oracle may instead emit
+`EXPECTED:`, `CORRUPT:`, or `SWALLOWED:`.
+
+## Usage
+
+Run one deterministic injection:
 
 ```bash
 brittle run harness/file_write.rb --inject write --errno ENOSPC --at 1
 ```
 
-Search every occurrence in a deterministic range:
+Use `sweep` to test every matching occurrence in a range:
 
 ```bash
 brittle sweep harness/logger.rb \
   --syscall write --errno ENOSPC --fd-path /brittle- --at 1..20
 ```
 
-Other selectors and scopes are available:
+Selectors and scopes can be combined as needed:
 
 ```bash
 # Multiple exact occurrences
@@ -89,6 +145,8 @@ brittle run harness/net_http.rb --inject connect --errno ECONNREFUSED --port 808
 brittle run harness/syswrite_loop.rb --inject write --return-value 10 --at 1
 ```
 
+### Journals
+
 Every run writes a JSON journal under `results/`. Journals include the scenario, environment,
 injection events, stdout/stderr, artifact sizes and SHA-256 hashes, fd counts, and verdict. They can
 be summarized or converted back into a command:
@@ -98,9 +156,15 @@ brittle report results/
 brittle reproduce results/file_write-write-ENOSPC-1-....json
 ```
 
-Verdicts are `expected`, `crash`, `swallowed`, `corrupt`, `leak`, or `hang`. A harness may print
-`EXPECTED:`, `CORRUPT:`, or `SWALLOWED:` when it has a target-specific oracle that cannot be
-inferred from the injected errno alone.
+Verdicts are `expected`, `crash`, `swallowed`, `corrupt`, `leak`, or `hang`.
+
+## How It Works
+
+1. Brittle starts the harness as a filtered child process and keeps the supervisor unfiltered.
+2. `Brittle.arm!` and `Brittle.disarm!` issue marker calls that delimit the operation under test.
+3. The supervisor applies scope and occurrence rules only while the harness is armed.
+4. A matching call receives the configured errno or return value; every other call continues.
+5. Brittle records the injection and resulting process, descriptor, and artifact state in a journal.
 
 ## Scenario DSL
 
@@ -128,6 +192,12 @@ demonstrate this workflow.
 
 See [NOTES.md](NOTES.md) for measurements and the first real-condition finding.
 
+## Further Reading
+
+- [Experiment notes and catalog results](NOTES.md)
+- [Validated Logger descriptor leak](findings/logger-enospc-fd-leak.md)
+- [Real-condition verification](verify/README.md)
+
 ## Development
 
 ```bash
@@ -141,6 +211,10 @@ bin/dev bundle exec rake
 # Short catalog check; omit AT_RANGE for the full 1..20 sweep
 AT_RANGE=1..2 bin/dev script/sweep_catalog
 ```
+
+## Contributing
+
+Bug reports and pull requests are welcome at https://github.com/ydah/brittle.
 
 ## License
 

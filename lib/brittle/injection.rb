@@ -24,6 +24,7 @@ module Brittle
 
     def candidate?(request, path: nil)
       return false unless request.syscall == @syscall
+      path ||= request.read_string(request.args[1]) if @when_path && %i[openat newfstatat].include?(request.syscall)
       return false if @when_path && !@when_path.match?(path.to_s)
       return false if @when_fd_path && !@when_fd_path.match?(fd_path(request))
       return false if @port && request.read_sockaddr(request.args[1], request.args[2]).ip_port != @port

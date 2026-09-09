@@ -6,7 +6,7 @@ RSpec.describe Brittle do
   end
 
   it "reports unsupported seccomp on non-Linux systems" do
-    skip if RUBY_PLATFORM.include?("linux")
+    skip "non-Linux check" if RUBY_PLATFORM.include?("linux")
 
     output = StringIO.new
     expect(Brittle::Doctor.check(output:)).to be(false)

@@ -1,0 +1,6 @@
+.git
+.idea
+.bundle
+pkg
+results
+*.gem

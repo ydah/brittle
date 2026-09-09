@@ -5,6 +5,7 @@ require "brittle/doctor"
 require "stringio"
 
 RSpec.configure do |config|
+  config.filter_run_excluding linux: true unless RUBY_PLATFORM.include?("linux")
   # Enable flags like --only-failures and --next-failure
   config.example_status_persistence_file_path = ".rspec_status"
 

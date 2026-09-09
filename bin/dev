@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+exec docker run --rm --security-opt seccomp=unconfined \
+  -v "$PWD:/app" -w /app brittle-dev "$@"

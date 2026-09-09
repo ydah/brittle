@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "brittle"
+require "brittle/doctor"
+require "stringio"
 
 RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure

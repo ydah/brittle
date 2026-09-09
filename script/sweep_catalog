@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+range=${AT_RANGE:-1..20}
+file_harnesses=(file_write tempfile logger csv_write gzip_writer)
+
+for harness in "${file_harnesses[@]}"; do
+  for errno in ENOSPC EDQUOT; do
+    bundle exec exe/brittle sweep "harness/$harness.rb" --syscall write --errno "$errno" --fd-path /brittle- --at "$range"
+  done
+  for errno in EMFILE ENOENT; do
+    bundle exec exe/brittle sweep "harness/$harness.rb" --syscall openat --errno "$errno" --path /brittle- --at "$range"
+  done
+done
+
+bundle exec exe/brittle sweep harness/gzip_writer.rb --syscall read --errno EIO --at "$range"
+for errno in ECONNREFUSED ETIMEDOUT EINTR; do
+  bundle exec exe/brittle sweep harness/net_http.rb --syscall connect --errno "$errno" --at "$range"
+done
+bundle exec exe/brittle sweep harness/syswrite_loop.rb --syscall write --return-value 10 --at "$range"

@@ -16,3 +16,15 @@ Linux 6.8.0-117-generic, and aarch64.
 faithful partial-write emulator because the reported prefix is dropped. Such scenarios are marked
 `realistic: false` and must not be reported as an upstream data-corruption bug without reproduction
 under a real short write.
+
+## Finding: Logger leaks a descriptor when its header write fails
+
+`brittle sweep harness/logger.rb --syscall write --errno ENOSPC --at 1..8` found a one-fd
+increase at `at=1`. The generated journal recorded `fd_before=7`, `fd_after=8`, and `verdict=leak`.
+
+The behavior reproduces without seccomp on a full 64 KiB tmpfs. Five failed `Logger.new` calls
+increase the descriptor count from 6 to 11. `Logger::LogDevice#create_logfile` opens and locks the
+new file, then lets a header-write exception escape without closing the local `logdev`.
+
+See [`findings/logger-enospc-fd-leak.md`](findings/logger-enospc-fd-leak.md) for the upstream report
+draft and [`verify/logger_enospc.rb`](verify/logger_enospc.rb) for the real-condition check.

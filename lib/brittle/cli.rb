@@ -51,7 +51,7 @@ module Brittle
         journal = Runner.new(harness, scenario(run_options), timeout: options[:timeout], command:).run
         journal.write(journal_path(harness, run_options))
         result = journal.data.fetch(:result)
-        detail = result.fetch(:stdout).lines.grep(/\A(?:OK|ERR):/).last&.strip
+        detail = result.fetch(:stdout).lines.grep(/\A(?:OK|ERR|CORRUPT|SWALLOWED):/).last&.strip
         output.puts ["at=#{at}", result.fetch(:verdict), detail].compact.join("  ")
       end
       0
@@ -153,6 +153,10 @@ module Brittle
       command = ["brittle", "run", harness, "--inject", options.fetch(:syscall).to_s]
       command.concat(options[:errno] ? ["--errno", options[:errno].name.delete_prefix("Errno::")] : ["--return-value", options[:return_value].to_s])
       command.concat(["--at", options.fetch(:at).to_s])
+      command.concat(["--fd-path", options[:when_fd_path]]) if options[:when_fd_path]
+      command.concat(["--path", options[:when_path]]) if options[:when_path]
+      command.concat(["--port", options[:port].to_s]) if options[:port]
+      command.concat(["--timeout", options[:timeout].to_s]) if options[:timeout] != 10
       command
     end
 

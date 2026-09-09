@@ -21,6 +21,12 @@ RSpec.describe Brittle::Journal do
 
   it "detects a missing expected artifact" do
     data = journal(stdout: "OK:out.txt:5\n", artifacts: {})
+    expect(data.dig(:result, :verdict)).to eq("swallowed")
+  end
+
+  it "detects content corruption even when the size is unchanged" do
+    expected = "a" * 64
+    data = journal(stdout: "OK:out.txt:5:#{expected}\n", artifacts: {"out.txt" => {size: 5, sha256: "b" * 64}})
     expect(data.dig(:result, :verdict)).to eq("corrupt")
   end
 end

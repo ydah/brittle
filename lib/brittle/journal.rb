@@ -56,6 +56,11 @@ module Brittle
         stderr: stderr,
         verdict: verdict(status, stdout, timed_out, arm_state, artifacts),
         fd_leak: arm_state.fd_leak?,
+        fd_counts: {
+          before: arm_state.fd_before,
+          after: arm_state.fd_after,
+          delta: arm_state.fd_before && arm_state.fd_after ? arm_state.fd_after - arm_state.fd_before : nil
+        }.compact,
         artifacts: artifacts
       }.compact
     end
@@ -63,13 +68,12 @@ module Brittle
     def verdict(status, stdout, timed_out, arm_state, artifacts)
       return "hang" if timed_out
       return "leak" if arm_state.fd_leak?
-      return "corrupt" if artifacts.values.any? { |artifact| artifact[:missing] || artifact[:mismatched] }
+      return "swallowed" if artifacts.values.any? { |artifact| artifact[:missing] } || stdout.start_with?("SWALLOWED:")
+      return "corrupt" if artifacts.values.any? { |artifact| artifact[:mismatched] } || stdout.start_with?("CORRUPT:")
       return "crash" unless status&.success?
 
       error = stdout[/^ERR:((?:\w+::)*\w+):/, 1]
       return expected_error?(error) ? "expected" : "crash" if error
-      return "swallowed" unless @injections.empty?
-
       "expected"
     end
 

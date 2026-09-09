@@ -69,7 +69,7 @@ module Brittle
     def pattern_source(value) = value&.source
 
     def errno_name
-      @errno&.name&.delete_prefix("Errno::") || @errno
+      @errno.is_a?(Class) ? @errno.name.delete_prefix("Errno::") : @errno
     end
 
     def realism

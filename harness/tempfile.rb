@@ -8,7 +8,7 @@ payload = "tempfile\n" * 4096
 file = nil
 Brittle.arm!
 result = begin
-  file = Tempfile.new("brittle", ENV.fetch("BRITTLE_SANDBOX"))
+  file = Tempfile.create("brittle", ENV.fetch("BRITTLE_SANDBOX"))
   file.write(payload)
   file.flush
   file.close

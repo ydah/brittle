@@ -4,12 +4,14 @@ require "brittle/marker"
 require "logger"
 
 logger = nil
+path = File.join(ENV.fetch("BRITTLE_SANDBOX"), "app.log")
+message = "hello from brittle"
 Brittle.arm!
 result = begin
-  logger = Logger.new(File.join(ENV.fetch("BRITTLE_SANDBOX"), "app.log"))
-  logger.info("hello from brittle")
+  logger = Logger.new(path)
+  logger.info(message)
   logger.close
-  "OK:logger"
+  File.read(path).include?(message) ? "OK:logger" : "CORRUPT:app.log:missing message"
 rescue => error
   "ERR:#{error.class}:#{error.message}"
 ensure

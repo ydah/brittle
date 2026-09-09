@@ -1,6 +1,7 @@
 .git
 .idea
 .bundle
+Gemfile.lock
 pkg
 results
 *.gem

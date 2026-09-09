@@ -62,9 +62,12 @@ module Brittle
       rescue Errno::ESRCH
         nil
       end
-      status = supervisor.run
-      watchdog.kill
-      watchdog.join
+      begin
+        status = supervisor.run
+      ensure
+        watchdog.kill
+        watchdog.join
+      end
       stderr = stderr_thread.value
       stderr = "#{stderr}#{errors.join("\n")}" unless errors.empty?
       Journal.new(

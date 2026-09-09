@@ -5,6 +5,8 @@
 </p>
 
 <p align="center">
+  <a href="https://rubygems.org/gems/brittle"><img src="https://img.shields.io/gem/v/brittle.svg?colorB=319e8c" alt="Gem Version"></a>
+  <a href="https://rubygems.org/gems/brittle"><img src="https://img.shields.io/gem/dt/brittle.svg" alt="Downloads"></a>
   <a href="https://github.com/ydah/brittle/actions/workflows/main.yml"><img src="https://github.com/ydah/brittle/actions/workflows/main.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/ruby-%3E%3D%203.2-ruby.svg" alt="Ruby Version">
   <img src="https://img.shields.io/badge/platform-Linux-blue.svg" alt="Linux">
@@ -51,16 +53,22 @@ syscalls through, which requires Linux 5.5.
 
 ## Installation
 
-Until the first RubyGems release, add Brittle directly from GitHub:
+Add Brittle to your Gemfile:
 
 ```ruby
-gem "brittle", github: "ydah/brittle"
+gem "brittle"
 ```
 
 Then install it with Bundler:
 
 ```bash
 bundle install
+```
+
+Or install it directly:
+
+```bash
+gem install brittle
 ```
 
 ## Quick Start

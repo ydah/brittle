@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference Guide | brittle</title>
+  <meta name="description" content="Deterministic syscall fault injection for Ruby programs using Linux seccomp user notifications.">
+  <link rel="icon" href="../gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="../"><img src="../gem.svg" width="36" height="36" alt="">brittle</a>
+    <a href="https://github.com/ydah/brittle">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main class="manual">
+  <aside><details open><summary>On this page</summary>
+<a href="#requirements">Requirements</a>
+<a href="#quick-start">Quick Start</a>
+<a href="#writing-a-harness">Writing a Harness</a>
+<a href="#usage">Usage</a>
+<a href="#how-it-works">How It Works</a>
+<a href="#scenario-dsl">Scenario DSL</a>
+<a href="#reality-checks">Reality checks</a>
+<a href="#further-reading">Further Reading</a>
+</details></aside>
+  <article>
+    <h1>Reference Guide</h1>
+    <p>Examples and options from the <a href="https://github.com/ydah/brittle#readme">brittle README on main</a>. Check the <a href="https://rubygems.org/gems/brittle">published version</a> for release availability.</p>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>Linux 5.5 or newer</li>
+<li>x86_64 or aarch64</li>
+<li>Ruby 3.2 or newer</li>
+<li>A container or host that permits seccomp user notifications</li>
+</ul>
+<p>Linux 5.0 can return synthetic errno values, but Brittle also needs <code>continue!</code> to pass unmatched
+syscalls through, which requires Linux 5.5.</p>
+<h2 id="quick-start">Quick Start</h2>
+<p>Clone the repository and build the isolated Linux environment:</p>
+<pre><code class="language-bash">git clone https://github.com/ydah/brittle.git
+cd brittle
+docker build -f Dockerfile.dev -t brittle-dev .
+bin/dev bundle exec exe/brittle doctor
+</code></pre>
+<p>Inject <code>ENOSPC</code> into the first armed <code>write</code> from the included file harness:</p>
+<pre><code class="language-bash">bin/dev bundle exec exe/brittle run \
+  harness/file_write.rb --inject write --errno ENOSPC --at 1
+</code></pre>
+<p>The target reports <code>Errno::ENOSPC</code>, Brittle classifies it as <code>expected</code>, and a JSON journal is
+written under <code>results/</code>.</p>
+<h2 id="writing-a-harness">Writing a Harness</h2>
+<p>Harnesses call <code>Brittle.arm!</code> immediately before the operation under test and always call
+<code>Brittle.disarm!</code> afterward. Startup, requires, and result output therefore pass through without
+fault injection.</p>
+<pre><code class="language-ruby">require &quot;brittle/marker&quot;
+
+result = nil
+Brittle.arm!
+begin
+  File.write(ENV.fetch(&quot;BRITTLE_SANDBOX&quot;) + &quot;/out.txt&quot;, &quot;hello&quot;)
+  result = &quot;OK:out.txt:5&quot;
+rescue =&gt; error
+  result = &quot;ERR:#{error.class}:#{error.message}&quot;
+ensure
+  Brittle.disarm!
+end
+puts result
+</code></pre>
+<p>Result lines use <code>OK:</code> or <code>ERR:</code>. A harness with a target-specific oracle may instead emit
+<code>EXPECTED:</code>, <code>CORRUPT:</code>, or <code>SWALLOWED:</code>.</p>
+<h2 id="usage">Usage</h2>
+<p>Run one deterministic injection:</p>
+<pre><code class="language-bash">brittle run harness/file_write.rb --inject write --errno ENOSPC --at 1
+</code></pre>
+<p>Use <code>sweep</code> to test every matching occurrence in a range:</p>
+<pre><code class="language-bash">brittle sweep harness/logger.rb \
+  --syscall write --errno ENOSPC --fd-path /brittle- --at 1..20
+</code></pre>
+<p>Selectors and scopes can be combined as needed:</p>
+<pre><code class="language-bash"># Multiple exact occurrences
+brittle run harness/file_write.rb --inject write --errno EDQUOT --at 3,7,11
+
+# Every fifth matching call
+brittle run harness/file_write.rb --inject write --errno ENOSPC --every 5
+
+# Seeded probability
+brittle run harness/file_write.rb \
+  --inject write --errno ENOSPC --probability 0.1 --seed 42
+
+# Path and destination scopes
+brittle run harness/file_write.rb --inject openat --errno EMFILE --path /brittle-
+brittle run harness/net_http.rb --inject connect --errno ECONNREFUSED --port 8080
+
+# Synthetic successful return without executing the syscall
+brittle run harness/syswrite_loop.rb --inject write --return-value 10 --at 1
+</code></pre>
+<h3>Journals</h3>
+<p>Every run writes a JSON journal under <code>results/</code>. Journals include the scenario, environment,
+injection events, stdout/stderr, artifact sizes and SHA-256 hashes, fd counts, and verdict. They can
+be summarized or converted back into a command:</p>
+<pre><code class="language-bash">brittle report results/
+brittle reproduce results/file_write-write-ENOSPC-1-....json
+</code></pre>
+<p>Verdicts are <code>expected</code>, <code>crash</code>, <code>swallowed</code>, <code>corrupt</code>, <code>leak</code>, or <code>hang</code>.</p>
+<h2 id="how-it-works">How It Works</h2>
+<ol>
+<li>Brittle starts the harness as a filtered child process and keeps the supervisor unfiltered.</li>
+<li><code>Brittle.arm!</code> and <code>Brittle.disarm!</code> issue marker calls that delimit the operation under test.</li>
+<li>The supervisor applies scope and occurrence rules only while the harness is armed.</li>
+<li>A matching call receives the configured errno or return value; every other call continues.</li>
+<li>Brittle records the injection and resulting process, descriptor, and artifact state in a journal.</li>
+</ol>
+<h2 id="scenario-dsl">Scenario DSL</h2>
+<p>The same matching rules are available to Ruby callers:</p>
+<pre><code class="language-ruby">scenario = Brittle.scenario do
+  inject :write, errno: Errno::ENOSPC, at: 3, when_fd_path: /brittle-/
+  inject :connect, errno: Errno::ECONNREFUSED, port: 8080, every: 1
+end
+</code></pre>
+<h2 id="reality-checks">Reality checks</h2>
+<p>Fault injection identifies candidates; it does not prove that a result is an upstream bug. Re-run
+every finding under the real failure condition before reporting it. The checks under <code>verify/</code>
+demonstrate this workflow.</p>
+<ul>
+<li><code>allow!(n)</code> reports success without performing the syscall. For <code>write</code>, the reported prefix is
+not written, so this is not a faithful partial-write emulator. Such journals say
+<code>realistic: false</code>.</li>
+<li>An injected <code>EINTR</code> has no accompanying signal. Brittle marks that combination as unrealistic.</li>
+<li>Pointer-based path and port scopes are for test targeting, not security decisions; target memory
+may change before a continued syscall executes.</li>
+</ul>
+<p>See <a href="https://github.com/ydah/brittle/blob/main/NOTES.md">NOTES.md</a> for measurements and the first real-condition finding.</p>
+<h2 id="further-reading">Further Reading</h2>
+<ul>
+<li><a href="https://github.com/ydah/brittle/blob/main/NOTES.md">Experiment notes and catalog results</a></li>
+<li><a href="https://github.com/ydah/brittle/blob/main/findings/logger-enospc-fd-leak.md">Validated Logger descriptor leak</a></li>
+<li><a href="https://github.com/ydah/brittle/blob/main/verify/README.md">Real-condition verification</a></li>
+</ul>
+  </article>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/brittle">RubyGems</a>
+  <a href="https://github.com/ydah/brittle#readme">README</a>
+  <a href="https://github.com/ydah/brittle/issues">Issues</a>
+</footer>
+</body>
+</html>

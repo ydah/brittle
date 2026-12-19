@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test how Ruby handles system call failures | brittle</title>
+  <meta name="description" content="Deterministic syscall fault injection for Ruby programs using Linux seccomp user notifications.">
+  <link rel="icon" href="./gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="./"><img src="./gem.svg" width="36" height="36" alt="">brittle</a>
+    <a href="./reference/">Reference Guide</a><a href="https://github.com/ydah/brittle">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>Test how Ruby handles system call failures</h1>
+    <p>Deterministic syscall fault injection for Ruby programs using Linux seccomp user notifications.</p>
+    <div class="actions">
+      <a class="primary" href="#start">Get started <span aria-hidden="true">→</span></a>
+      <a href="./reference/">Reference Guide</a>
+    </div>
+  </div>
+  <div class="start" id="start">
+    <section>
+      <h2>Quick start</h2>
+      <p>Install from RubyGems with Ruby ≥ 3.2.0.</p>
+      <pre><code>gem install brittle</code></pre>
+      <a href="https://github.com/ydah/brittle#requirements">Requirements on GitHub</a>
+      <a href="https://rubygems.org/gems/brittle">Releases on RubyGems</a>
+    </section>
+    <section class="example">
+      <h2>Example <small>Shell</small></h2>
+      <pre tabindex="0"><code>brittle run harness/file_write.rb --inject write --errno ENOSPC --at 1</code></pre>
+      <a href="https://github.com/ydah/brittle#usage">View example on main <span aria-hidden="true">↗</span></a>
+    </section>
+  </div>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/brittle">RubyGems</a>
+  <a href="https://github.com/ydah/brittle#readme">README</a>
+  <a href="https://github.com/ydah/brittle/issues">Issues</a>
+</footer>
+</body>
+</html>
